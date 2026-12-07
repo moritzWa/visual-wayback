@@ -33,7 +33,7 @@ try {
   assert.equal(demoResponse.status(), 200);
   const demo = await demoResponse.json();
   assert.ok(demo.captures.length >= 2, 'Real packaged Stripe history must include multiple dates');
-  assert.equal(await page.locator('#url').inputValue(), 'stripe.com');
+  assert.equal(await page.locator('#url').inputValue(), '');
   assert.equal(await page.locator('#count').inputValue(), '8', 'Demo size must not blank the sample selector');
   assert.equal(await page.locator('#from').inputValue(), '');
   assert.equal(await page.locator('#from').getAttribute('placeholder'), demo.firstTimestamp.slice(0, 4));

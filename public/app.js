@@ -29,6 +29,29 @@ let resumeTimer;
 let screenshotStream, screenshotTimer, screenshotPath;
 let lookupAbort, indexFailed = false;
 let indexLabel;
+// Years the archive actually covers for the current site. A dated search only
+// sees its own range, so bounds come from unfiltered searches and demos.
+let boundsSite = null, searchSite = null, searchUnfiltered = true, lastQuery = '', rangeTimer;
+const currentYear = new Date().getFullYear();
+const siteKey = value => value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+const queryKey = () => JSON.stringify([siteKey($('url').value), $('from').value, $('to').value, $('count').value]);
+function applyBounds(first, last) {
+  for (const [id, year, label] of [['from', first, 'Earliest'], ['to', last, 'Latest']]) {
+    $(id).min = first || 1996; $(id).max = last || currentYear;
+    $(id).placeholder = year ? String(year) : label;
+  }
+}
+function setBounds(first, last) { boundsSite = searchSite; applyBounds(Number(first.slice(0, 4)), Number(last.slice(0, 4))); }
+function clearBounds() { boundsSite = null; applyBounds(0, 0); }
+function clampRange() {
+  for (const id of ['from', 'to']) {
+    const input = $(id);
+    if (input.value === '') continue;
+    const year = Math.round(Number(input.value));
+    input.value = Math.min(Number(input.max), Math.max(Number(input.min), Number.isFinite(year) ? year : Number(input.min)));
+  }
+  if ($('from').value && $('to').value && Number($('from').value) > Number($('to').value)) [$('from').value, $('to').value] = [$('to').value, $('from').value];
+}
 const entries = new Map();
 const navigation = timelineNavigation($('timeline'), prioritizePreview);
 const captureKey = capture => `${capture.requestedTimestamp || capture.timestamp}:${capture.original}`;
@@ -170,8 +193,7 @@ function onEvent(event) {
     if (event.timeSampled) indexLabel = 'Time-sampled index';
     if (event.indexWarning) { delete $('error').dataset.partialResults; $('error').textContent = event.indexWarning; $('error').hidden = false; }
     requested = event.captures || [];
-    if (event.firstTimestamp) $('from').placeholder = event.firstTimestamp.slice(0, 4);
-    if (event.lastTimestamp) $('to').placeholder = event.lastTimestamp.slice(0, 4);
+    if (searchUnfiltered && event.firstTimestamp && event.lastTimestamp) setBounds(event.firstTimestamp, event.lastTimestamp);
     $('status').textContent = `Loading ${sampled} archived previews…`;
     render();
   }
@@ -246,8 +268,10 @@ function warmScreenshots(path, current, attempts = 0) {
   };
   connection.onerror = () => connection.close();
 }
-function begin(mode, source) {
+function begin(mode, source, site = $('url').value) {
   flushPreviewStats();
+  searchSite = siteKey(site); searchUnfiltered = !$('from').value && !$('to').value; lastQuery = queryKey();
+  if (searchSite !== boundsSite) clearBounds();
   analytics.begin(mode, source);
   clearTimeout(resumeTimer);
   stopScreenshots();
@@ -258,9 +282,8 @@ function begin(mode, source) {
   indexLabel = null;
   $('search-button').disabled = true; $('results').hidden = false; $('explainer').hidden = true; $('error').hidden = true; $('progress').hidden = false; $('progress-fill').style.width = '0%'; $('status').textContent = 'Finding archived captures…';
   delete $('error').dataset.partialResults;
-  $('from').placeholder = 'Earliest'; $('to').placeholder = 'Latest';
   samplingNote();
-  $('site-title').textContent = $('url').value; render();
+  $('site-title').textContent = site; render();
   return generation;
 }
 function updateSearchUrl() {
@@ -298,9 +321,9 @@ async function search(recordHistory = true) {
   finally { if (lookupAbort === abort) lookupAbort = null; }
 }
 $('search-form').onsubmit = event => { event.preventDefault(); if (!running) void search(); };
-async function loadDemo(site, source = 'user') {
-  $('url').value = site;
-  const current = begin('demo', source);
+async function loadDemo(site, source = 'user', fillInput = true) {
+  if (fillInput) $('url').value = site;
+  const current = begin('demo', source, site);
   try {
     const example = exampleForSite(site);
     if (!example) throw new Error('Unknown cached example.');
@@ -313,7 +336,8 @@ async function loadDemo(site, source = 'user') {
     if (data.captures.some(c => c.sourceType === 'live')) notes.push('The Current card is a separately labelled live-site capture on the date shown, not an Internet Archive replay.');
     $('site-title').textContent = data.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const first = data.firstTimestamp || captures[0].timestamp, last = data.lastTimestamp || captures.at(-1).timestamp;
-    $('from').placeholder = first.slice(0, 4); $('to').placeholder = last.slice(0, 4);
+    // Packaged demos can be older than the archive, so they only label the fields.
+    if (!boundsSite) { $('from').placeholder = first.slice(0, 4); $('to').placeholder = last.slice(0, 4); }
     const unavailable = Array.isArray(data.unavailable) ? data.unavailable.length : Number(data.unavailable || 0);
     if (unavailable && data.indexNote && data.curated) notes.push(`${unavailable} other replay attempts were unavailable during curation; the successful captures are shown.`);
     else if (unavailable) { $('error').textContent = `Partial cached history: ${unavailable} preview attempts were unavailable. Showing the successful captures.`; $('error').hidden = false; }
@@ -329,16 +353,24 @@ let sensitivityFrame;
 $('sensitivity').oninput = () => { $('sensitivity-value').textContent = $('sensitivity').value + '%'; if (!sensitivityFrame) sensitivityFrame = requestAnimationFrame(() => { sensitivityFrame = null; render(); }); };
 $('close-dialog').onclick = () => $('compare-dialog').close();
 $('compare-dialog').onclick = event => { if (event.target === $('compare-dialog')) $('compare-dialog').close(); };
-const currentYear = new Date().getFullYear();
-for (const id of ['from', 'to']) $(id).max = currentYear;
+clearBounds();
+for (const id of ['from', 'to', 'count']) $(id).addEventListener('change', () => {
+  if (id !== 'count') clampRange();
+  clearTimeout(rangeTimer);
+  // Wait briefly so spinner clicks and Enter (which also submits) search once.
+  rangeTimer = setTimeout(() => { if ($('url').value.trim() && queryKey() !== lastQuery) void search(); }, 400);
+});
 window.addEventListener('pagehide', () => { clearTimeout(resumeTimer); lookupAbort?.abort(); stream?.close(); stopScreenshots(); resetPreviews(); });
 window.addEventListener('pageshow', event => { if (event.persisted) restoreSearch(); });
 function restoreSearch() {
   const params = new URLSearchParams(location.search);
-  $('url').value = params.get('url') || 'stripe.com';
+  const showcase = !params.get('url') && !params.has('from') && !params.has('to') && (params.get('count') || '8') === '8';
+  // The Stripe showcase is not typed into the field, so typing or pasting replaces nothing.
+  $('url').value = showcase ? '' : params.get('url') || 'stripe.com';
   for (const id of ['from', 'to']) $(id).value = params.get(id) || '';
   $('count').value = ['8', '16', '24'].includes(params.get('count')) ? params.get('count') : '8';
-  void search(false);
+  if (showcase) void loadDemo('stripe.com', 'automatic', false);
+  else void search(false);
 }
 window.addEventListener('popstate', restoreSearch);
 restoreSearch();

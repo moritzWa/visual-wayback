@@ -41,7 +41,8 @@ try {
   await page.route('**/api/jobs', route => route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ id: 'a'.repeat(24), url: 'https://fixture.test/' }) }));
   await page.route('**/cache/ui-fixture.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800"><rect width="1280" height="800" fill="#f5f5f7"/><text x="70" y="200" font-family="sans-serif" font-size="36" fill="#6e6e73">UI fixture, not an archive capture</text></svg>' }));
   await page.goto(base);
-  assert.equal(await page.locator('#url').inputValue(), 'stripe.com');
+  assert.equal(await page.locator('#url').inputValue(), '', 'Stripe showcase is not typed into the field');
+  assert.equal(await page.locator('#site-title').innerText(), 'stripe.com');
   assert.equal(await page.locator('#from').inputValue(), '');
   assert.equal(await page.locator('#to').inputValue(), '');
   assert.equal(await page.locator('#settings').getAttribute('open'), null);

@@ -20,7 +20,7 @@ By default, scrolling over a preview moves the outer timeline. Choose **Interact
 
 Loading replays shimmer with or without a screenshot poster. After 20 seconds, on-screen pages stay mounted and offer **Retry preview**, since slow assets can delay the load event after content has painted. Stalled offscreen loads release their slots. A failed card automatically retries once when it enters the viewport; further retries require a click. Ordinary scrolling and minimap jumps both prioritize visible cards over unrelated offscreen preloads. Retrying a preview does not create another server job. **Text changes** groups page text, including collapsed sections, not visual designs.
 
-Submitted searches update the address bar, for example `/?url=rogo.ai`. Links preserve date/sample settings, reload the same search, and work with Back/Forward. Typing alone does not start archive jobs.
+Submitted searches update the address bar, for example `/?url=rogo.ai`. Links preserve date/sample settings, reload the same search, and work with Back/Forward. Typing alone does not start archive jobs. Changing a date or the sample size searches again after a short pause. Date fields snap to the years the archive covers once a full-history search has shown them.
 
 Shared search links serve site-specific Open Graph and Twitter metadata in the initial HTML. Unfurls reuse a genuine cached archive screenshot or a packaged example; an uncached search uses the app icon until a screenshot exists. Crawler requests never contact the target site, query the archive or launch a browser. Slack may retain an earlier unfurl after the site metadata changes.
 

@@ -30,11 +30,11 @@
       <h1>See how a webpage<br>changed over time.</h1>
       <p class="subtitle">Browse archived previews in one timeline. Group similar text, compare versions, and open the original captures.</p>
       <form id="search-form">
-        <div class="search-box"><label class="sr-only" for="url">Website URL</label><input id="url" type="text" required placeholder="Enter a website or page URL" autocomplete="url" autocapitalize="off" spellcheck="false" value="stripe.com"><button id="search-button" type="submit">Explore history <span>→</span></button></div>
+        <div class="search-box"><label class="sr-only" for="url">Website URL</label><input id="url" type="text" required placeholder="Enter a website or page URL" autocomplete="url" autocapitalize="off" spellcheck="false"><button id="search-button" type="submit">Explore history <span>→</span></button></div>
         <details class="settings" id="settings"><summary>Settings</summary><div class="settings-panel">
           <div class="search-options"><div><label for="from">From</label><input id="from" type="number" min="1996" placeholder="Earliest"><span class="option-dash">to</span><label class="sr-only" for="to">To</label><input id="to" type="number" min="1996" placeholder="Latest"></div><div><label for="count">Sample</label><select id="count"><option value="8">8 captures · quick look</option><option value="16">16 captures</option><option value="24">24 captures · deeper look</option></select></div></div>
           <label class="sensitivity" for="sensitivity">Group similar text <input id="sensitivity" type="range" min="75" max="100" value="94"><output id="sensitivity-value" for="sensitivity">94%</output></label>
-          <p>Leave dates blank to use the full archived history. Grouping compares text, not appearance. New previews load directly from the archive; HTML comparisons can miss JavaScript-only content.</p>
+          <p>Leave dates blank to use the full archived history. Changing a date or the sample size searches again. Grouping compares text, not appearance. New previews load directly from the archive; HTML comparisons can miss JavaScript-only content.</p>
         </div></details>
       </form>
       <div class="try-links"><span>Try a page</span><button type="button" data-site="stripe.com">Stripe</button><button type="button" data-site="openai.com">OpenAI</button><button type="button" data-site="anthropic.com">Anthropic</button><button type="button" data-site="nvidia.com">Nvidia</button><button type="button" data-site="apple.com">Apple</button><button type="button" data-site="amazon.com">Amazon</button></div>

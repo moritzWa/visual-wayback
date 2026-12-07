@@ -44,7 +44,7 @@ try {
   assert.equal(requests.length, 2);
   assert.deepEqual(requests.at(-1), { url: 'rogo.ai', from: '2020', to: '2024', count: '16', previewMode: 'html' });
   await page.goBack();
-  await page.waitForFunction(() => document.querySelector('#url').value === 'stripe.com' && !document.querySelector('#search-button').disabled);
+  await page.waitForFunction(() => document.querySelector('#url').value === '' && !document.querySelector('#search-button').disabled);
   assert.equal(new URL(page.url()).search, '');
   await page.goForward();
   await page.waitForFunction(() => document.querySelector('#url').value === 'rogo.ai' && window.testStreams.length >= 2);
@@ -56,6 +56,31 @@ try {
   assert.equal(url.searchParams.has('count'), false);
   assert.equal(url.searchParams.has('from'), false);
   assert.equal(await page.locator('#count').inputValue(), '8');
+  // A full-history search teaches the form which years the archive covers.
+  await page.locator('details').first().evaluate(n => { n.open = true; });
+  await page.locator('#url').fill('science.io');
+  await page.locator('#search-button').click();
+  await page.waitForFunction(() => window.testStreams.at(-1)?.url.includes('/events') && !window.testStreams.at(-1).closed);
+  await page.evaluate(() => window.testStreams.at(-1).onmessage({ data: JSON.stringify({ type: 'index', total: 90, sampled: 1, captures: [{ timestamp: '20110424000000', original: 'https://science.io/' }], firstTimestamp: '20110424000000', lastTimestamp: '20260101000000' }) }));
+  assert.equal(await page.locator('#from').getAttribute('placeholder'), '2011');
+  assert.equal(await page.locator('#from').getAttribute('min'), '2011');
+  assert.equal(await page.locator('#to').getAttribute('max'), '2026');
+  const before = requests.length;
+  await page.locator('#from').fill('1999');
+  await page.locator('#from').blur();
+  assert.equal(await page.locator('#from').inputValue(), '2011', 'A year before the first capture is clamped');
+  await page.waitForTimeout(800);
+  assert.equal(requests.length, before + 1, 'Changing a date searches again without pressing Explore history');
+  assert.equal(requests.at(-1).from, '2011');
+  await page.locator('#to').fill('2040');
+  await page.locator('#to').blur();
+  assert.equal(await page.locator('#to').inputValue(), '2026', 'A year after the last capture is clamped');
+  await page.waitForTimeout(800);
+  assert.equal(requests.length, before + 2);
+  assert.equal(requests.at(-1).to, '2026');
+  // A dated search sees only its own range, so it must not shrink the known bounds.
+  await page.evaluate(() => window.testStreams.at(-1).onmessage({ data: JSON.stringify({ type: 'index', total: 5, sampled: 1, captures: [{ timestamp: '20200101000000', original: 'https://science.io/' }], firstTimestamp: '20200101000000', lastTimestamp: '20210101000000' }) }));
+  assert.equal(await page.locator('#from').getAttribute('min'), '2011');
   console.log('PASS: shareable search URL, settings, reload, Back/Forward, preset cancellation and no per-keystroke archive requests');
 } finally {
   clearTimeout(deadline);
